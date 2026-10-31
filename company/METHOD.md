@@ -131,8 +131,11 @@ Owner (human)
   CEO           - the main session. Dispatches, arbitrates CRs, verifies,
                   integrates, reports upward. Codes only glue and small fixes.
   Staff roles   - architect (boundaries, ownership map, landed waist; for
-                  multi-lane programs), auditor (read-only pre-merge audit).
-                  Phase 0 specs are the CEO's own job.
+                  multi-lane programs), auditor (read-only pre-merge audit),
+                  product-manager (drafts a full spec, owner's words verbatim),
+                  designer (design language, the spec's UX notes, review of QA
+                  captures). The CEO dispatches them and keeps the Phase 0 gate
+                  and every verdict (ADR-0003).
   Tech leads    - one per workstream. Decompose the brief, spawn and manage
                   their own developers, fill the gaps between developers' work,
                   drive QA, run gates, report upward with evidence.

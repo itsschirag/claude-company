@@ -118,6 +118,8 @@ Read [how it works](docs/how-it-works.md) for the full method, including diagram
 ```mermaid
 flowchart TD
     YOU(["You: the owner<br>business policy, deploys"]) --> CEO["CEO: your main session<br>plans, staffs, verifies, reports"]
+    CEO --> PM["product-manager<br>drafts the spec, your words verbatim"]
+    CEO --> DS["designer<br>design language, UX notes"]
     CEO --> AR["architect<br>landed contracts, boundaries"]
     CEO --> TL["tech-lead<br>one per workstream"]
     CEO --> AU["auditor<br>independent review"]
@@ -133,6 +135,8 @@ flowchart TD
 | Role               | Judges its own output?     | Writes code?               | Spawns agents? |
 | ------------------ | -------------------------- | -------------------------- | ----------------- |
 | CEO (your session) | Verifies everyone else     | Glue and small fixes       | Yes               |
+| product-manager    | No: the CEO holds the gate | No: spec drafts only       | No                |
+| designer           | No: the CEO judges screens | No: design docs only       | No                |
 | tech-lead          | Verifies its developers    | Gap-filling between pieces | Yes: its own team |
 | developer          | No: reports with evidence  | Yes                        | No                |
 | qa-engineer        | No: captures, never judges | No                         | No                |

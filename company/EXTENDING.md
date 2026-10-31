@@ -60,9 +60,10 @@ contracts, owned routes, and seams.
 
 ## Opt-in roles (not in the default payload)
 
-The standing team is architect, tech-lead, developer, qa-engineer, auditor,
-docs-librarian. Phase 0 specs are written by the CEO itself, not by a
-separate role. Two further roles are opt-in: copy the doctrine below into
+The standing team is architect, product-manager, designer, tech-lead,
+developer, qa-engineer, auditor, docs-librarian. The CEO owns Phase 0 specs and
+may dispatch the product-manager and designer to draft them (ADR-0003). Two
+further roles are opt-in: copy the doctrine below into
 `.claude/agents/<role>.md` (with `model:` matching `company/models.json`)
 when the project needs them.
 

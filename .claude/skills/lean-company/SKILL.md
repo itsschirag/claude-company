@@ -37,5 +37,5 @@ Invariant. Second workstream. One-way: does not come back.
    merge. Do not re-run because the stamp file is stale.
 7. Merge. Remove ONLY your entry. One RESUME row. Report what shipped.
 
-No spec, no PM, no architect, no tech-lead, no witness curation, no
+No spec, no PM, no designer, no architect, no tech-lead, no witness curation, no
 docs-librarian, no report template, no retrospective.

@@ -61,7 +61,7 @@ The structure copies what makes real engineering organizations work: separated r
 - **Producers never grade their own work.** Each layer catches what the layer below was too close to see: developers report, leads verify, QA captures, the CEO judges, an auditor rechecks the big merges.
 - **Everyone owns their own directories.** Work orders name the exact directories an agent may touch. Two agents never share one directory, so parallel work cannot collide. Narrowing what an agent may WRITE is not a reason to narrow what it may KNOW.
 
-The hierarchy stays shallow on purpose: the CEO, then tech leads, then their developers and QA. Deeper pyramids add token cost and lose information at every handoff.
+The product manager and designer work directly for the CEO, and only when a request needs them. They draft the spec and its UX notes, and the CEO keeps the decisions. The hierarchy stays shallow on purpose: the CEO, then tech leads, then their developers and QA. Deeper pyramids add token cost and lose information at every handoff.
 
 ## The paperwork
 
@@ -70,7 +70,7 @@ The company runs on a few typed documents rather than long conversations:
 | Artifact | Written by | Read by | What it carries |
 |---|---|---|---|
 | Options memo | CEO | you | Numbered ideas with reasoning, scored recommendation, the strongest rejected option |
-| Spec | CEO, with you | every agent that builds | Requirements with stable ids (FR-01, FR-02), acceptance criteria, a decided fallback per ambiguity |
+| Spec | CEO, with you (product manager and designer may draft) | every agent that builds | Requirements with stable ids (FR-01, FR-02), acceptance criteria, a decided fallback per ambiguity |
 | Brief | CEO | one builder | Which spec to read, which directories that builder owns, the outcome. It restates nothing |
 | Report | every agent | its dispatcher | Facts only: the diff, gate output, screenshots, deviations |
 

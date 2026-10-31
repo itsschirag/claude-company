@@ -72,8 +72,20 @@ and small fixes itself.
 
 Owns structure before build. For a multi-lane `program`, lands the shared
 contract in code and produces the ownership map, the frozen-surface list, and
-the wave plan with hard exit criteria. There is no product-manager role: Phase
-0 specs are written by the CEO with the owner.
+the wave plan with hard exit criteria.
+
+### Product manager
+
+Drafts a full spec when the ask is open or a stated idea has user-visible
+behavior to pin down. It copies your request in word for word and never talks to
+you directly. The CEO owns the spec and decides whether it is ready. Small work
+skips this role.
+
+### Designer
+
+Keeps the project's design language in `company/design/DESIGN-LANGUAGE.md` and
+fills the spec's UX notes for new screens and changed flows. It can also review
+QA screenshots, but the CEO makes the call. It does not write source code.
 
 ### Tech lead
 

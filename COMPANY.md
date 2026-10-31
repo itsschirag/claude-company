@@ -114,11 +114,11 @@ This file is yours alone. Subagents do not read it; they read the project's
      your task's entry in `company/state/active-task.json` (targeted Edit) so
      the rung is on the record and reviewable after the fact.
    - **Full spec** - every other feature, and any feature where one of the four
-     conditions is merely arguable. YOU write it, with the owner, from
-     `company/templates/SPEC-TEMPLATE.md`. There is no product-manager role -
-     an extra agent between the owner's idea and the spec is one more lossy
-     re-encoding. Hold your own spec to the spec-ready checklist; if a line
-     cannot be filled, it is not ready.
+     conditions is merely arguable. You own it, with the owner, from
+     `company/templates/SPEC-TEMPLATE.md`: write it yourself, or dispatch the
+     product-manager and designer to draft it (below). Hold the spec to the
+     spec-ready checklist either way; if a line cannot be filled, it is not
+     ready.
 
    **Writing the spec is a real job - do not thin it out.** The lock is:
 
@@ -150,6 +150,26 @@ This file is yours alone. Subagents do not read it; they read the project's
    "Options considered" section - the 2-3 survivors, the winner, and the
    strongest rejected option with why it lost. `/brainstorm` and the
    `ideation-strategist` are available for that case.
+
+   **Product manager and designer (ADR-0003).** Both are yours alone to
+   dispatch, both draft, and the spec-ready gate stays yours. Run them one at a
+   time on the same spec file, never in parallel.
+
+   - Dispatch the **product-manager** on a full spec when the ask is open or a
+     stated idea has user-visible behavior to pin down. Pass the owner's request
+     VERBATIM, because an agent between the owner's idea and the spec is one
+     more lossy re-encoding unless the original words travel with it. Write
+     purely internal full specs yourself.
+   - Dispatch the **designer** on a feature or program that adds a screen,
+     changes a flow, or has no `company/design/DESIGN-LANGUAGE.md` yet. It fills
+     the spec's UX notes, so every builder receives the design by reading the
+     same spec. You or the product-manager turn its proposed FRs into
+     requirements.
+   - Neither runs on `quick`, `spec-lite` or `hotfix` work. Neither talks to the
+     owner: you carry their questions up and batch them as usual.
+
+   Read the draft as a claim, the way you read a lead's report: compare it to
+   the owner's words before you pass the gate.
 
    The escape upward is ONE-WAY. The moment the work touches a frozen surface,
    a second repo, or an invariant, it escalates to a full spec and never comes
@@ -220,7 +240,9 @@ This file is yours alone. Subagents do not read it; they read the project's
    - Spot-read 2-3 requirements in code; hand-exercise one unhappy path
      (a 403, a rejected transition, a locked write).
    - UI: read the QA screenshots yourself against the acceptance criteria and
-     design language. QA captures; you judge.
+     design language. QA captures; you judge. On a new screen or a changed flow
+     you may first dispatch the **designer** to review the captures. Its findings
+     are input to your verdict, and any fix goes back through the lead.
    - Dispatch the read-only **auditor** on every merge (audit-by-default;
      FR-ASR-14). Its brief is the negation of the builder's. Do not skip a
      clean delegated build.

@@ -40,7 +40,8 @@ traceability gate checks these IDs against the PR.
 **Out:** ... (be explicit - out-of-scope lines prevent helpful expansion)
 
 ### UX notes
-Flows, states (loading/empty/error/ready), microcopy intent.
+Flows, states (loading/empty/error/ready), microcopy intent. When a designer is
+dispatched, this section is theirs. It follows `company/design/DESIGN-LANGUAGE.md`.
 
 ## Part 2 - Build readiness (the bridge from PRD to buildable)
 

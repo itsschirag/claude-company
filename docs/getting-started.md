@@ -62,8 +62,8 @@ You can watch this happen; it reports what it found and what it wired.
 
 For a feature-sized request, expect this sequence:
 
-1. The CEO sizes the request and dispatches the product manager.
-2. The product manager explores 8 to 15 directions, then writes a spec with numbered, testable requirements. The spec records which options it considered and why the winner won.
+1. The CEO sizes the request. If it needs a full spec with product decisions still open, the CEO dispatches the product manager. Otherwise it writes the spec itself.
+2. The spec gets numbered, testable requirements, with your request copied in word for word. If your ask was open, it also records the 8 to 15 directions explored and why the winner won. If the work adds a screen or changes a flow, the designer fills in its states and behavior. The CEO then checks the spec against the spec-ready gate.
 3. The CEO turns the spec into sealed work orders and spawns a tech lead.
 4. The tech lead runs its own team: developers building in parallel, then a QA engineer that clicks through the running app and captures screenshots of the loaded, empty, error, and after-action states.
 5. The CEO reruns the gates itself, checks the diffs stayed inside their assignments, reads the screenshots, merges, and reports to you.
