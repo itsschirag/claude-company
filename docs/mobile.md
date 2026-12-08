@@ -21,23 +21,44 @@ The report lists every mobile app it finds (Expo, bare React Native, Flutter, na
 | `ios-local` | macOS with Xcode (`xcrun`) | iOS, on this machine |
 | `cloud` | `npx` (EAS CLI runs through it) and an Expo account | iOS and Android on Expo's cloud simulators |
 
-`--write` changes three things, and only adds, never removes:
+`--write` changes four things, and only adds, never removes:
 
 1. **`.mcp.json`** gains an `agent-device` server, so QA can tap, type, swipe, screenshot and read logs on a device. A `maestro` server is added too when the Maestro CLI is installed (or you pass `--maestro`); it needs Java 17 or newer.
 2. **`company/frozen-surfaces.json`** gains each app's native config (`app.json`, `app.config.*`, `eas.json`, `Info.plist`, `AndroidManifest.xml`, `pubspec.yaml`). Bundle ids, permissions and build profiles then change only through a change request.
 3. **`company/no-slop.json`** is created with locale folders excluded, so translated copy can use its own quotes and dashes. Add your own paths to its `exclude` list.
 
+4. **`company/devices.json`** is created with the screen-size matrix QA tests against (see [Screen sizes](#screen-sizes)).
+
 Restart the Claude Code session afterwards so the new MCP servers load.
 
 ## How QA drives a phone
 
-For a mobile surface, the qa-engineer boots a simulator or emulator, installs the development or preview build named in its task order, and captures the same four states per changed screen as on the web (loaded, empty, error, after-action), once per platform: `<flow>--<state>--ios.png` and `--android.png`. On top of the web unhappy paths it tries denied permissions, airplane mode mid-action, backgrounding and resuming, the Android back button, the largest font size and dark mode.
+For a mobile surface, the qa-engineer boots a simulator or emulator, installs the development or preview build named in its task order, and captures the same four states per changed screen as on the web (loaded, empty, error, after-action), once per platform and screen size: `<flow>--<state>--ios-compact.png`, `--android-large.png` and so on. On top of the web unhappy paths it tries denied permissions, airplane mode mid-action, backgrounding and resuming, the Android back button, the largest font size and dark mode.
 
 A platform it cannot run on the current machine is reported as NOT VERIFIED, never as passed. The tech lead treats that as open work.
 
 **iOS needs a Mac.** A Linux machine or a cloud session cannot start an iOS simulator. Either run the session on a Mac with Xcode, or let QA use Expo's cloud simulators (`eas simulator:start --platform ios --type agent-device`). QA stops every cloud session it starts, since an idle one keeps billing.
 
 **Commit replayable flows.** QA's screenshots prove a change once. To keep proving it, have developers commit Maestro flows under `.maestro/` and run them in CI on an emulator. They are a poor merge gate on a laptop without a booted device, so keep them in CI rather than in `company/gates.config`.
+
+## Screen sizes
+
+Each changed screen is checked on several phone sizes, because a layout that fits one simulator can clip, overlap or scroll sideways on another. `company/devices.json` sets the matrix:
+
+| Size class | About (pt / dp) | Example devices |
+|---|---|---|
+| `compact` | 360 x 640 | iPhone SE, Android Small Phone |
+| `standard` | 393 x 852 | base iPhone, base Pixel |
+| `large` | 440 x 956 | iPhone Pro Max, large Pixel |
+| `tablet` | 820 x 1180 | added only when the app sets `supportsTablet` |
+
+The matrix lists sizes, not models: QA boots whichever installed simulator is nearest, so it keeps working after Xcode or Android SDK updates. To keep the cost down, loaded and after-action states run on every size, and empty and error states run on `standard` only.
+
+One extra **stress pass** per screen combines the worst cases: the compact size, the largest system font size and the longest language the app ships. Hindi or Marathi labels are often longer than English, so this one pass catches most truncation.
+
+QA reports a grid of screens against platform and size, each cell OK, a numbered finding, or NOT VERIFIED. It looks for clipped or overlapping text, sideways scrolling, buttons pushed off screen or under the keyboard or home indicator, tap targets smaller than about 44 pt / 48 dp, and stretched images. The `web` list in the same file sets the browser widths for a web dashboard (default 360, 768, 1280, 1440).
+
+Developers are told to build for the whole matrix: flexible layouts instead of fixed sizes, safe-area insets, scrolling where content can outgrow a small screen, and support for system font scaling.
 
 ## A typical monorepo
 

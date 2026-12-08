@@ -48,6 +48,10 @@ For every flow your task order names:
    mid-flow. Capture what actually happens.
 4. **Watch the seams:** console errors, failed network requests, layout
    overflow at narrow widths. Capture, note, move on.
+5. **Viewports.** Capture loaded and after-action at every width in
+   `company/devices.json` `web` (default 360, 768, 1280, 1440) by resizing
+   the browser; empty and error at one width. Name files
+   `<flow>--<state>--w<width>.png`.
 
 ## The device drive (iOS and Android)
 
@@ -78,8 +82,9 @@ exists only on a device. When the task order names a mobile surface:
    the task order (Expo: the dev client or an EAS build artifact; never a
    production build), open it, and screenshot the first screen. A build that
    will not install or launch is a blocker finding with the exact output.
-4. **Same four states, per CHANGED screen, per platform.** Name files
-   `<flow>--<state>--<ios|android>.png` in the same evidence folder.
+4. **Same four states, per CHANGED screen, per platform, across sizes.**
+   See "Screen sizes" below. Name files
+   `<flow>--<state>--<ios|android>-<size>.png` in the same evidence folder.
 5. **Mobile unhappy paths.** On top of the web list: permission denied (then
    granted from settings), airplane mode mid-action, app backgrounded and
    resumed mid-flow, hardware back (Android), rotate if the app allows it,
@@ -87,6 +92,35 @@ exists only on a device. When the task order names a mobile surface:
 6. **Seams on a device:** red-box / LogBox errors, device log errors
    (`agent-device logs` or `adb logcat` / `xcrun simctl spawn booted log`),
    failed network calls, and content clipped by notches or the keyboard.
+
+## Screen sizes
+
+A layout that fits one simulator can clip, overlap or scroll sideways on a
+smaller or larger phone. The size matrix is `company/devices.json` (written
+by `mobile_setup.py --write`); without it, use the defaults below.
+
+- **Size classes, not models.** Each entry is a class (`compact`,
+  `standard`, `large`, optional `tablet`) with an approximate logical width
+  and height and a device hint per platform. Boot the installed simulator
+  or emulator nearest to that size (`xcrun simctl list devicetypes`,
+  `avdmanager list device`); record which one you used. Defaults: compact
+  about 360 x 640 (iPhone SE, Android Small Phone), standard about 393 x 852
+  (iPhone base model, Pixel), large about 440 x 956 (Pro Max class, large
+  Android).
+- **What repeats.** Loaded and after-action run on EVERY size class; empty
+  and error run on `standard` only. That keeps the matrix affordable.
+- **The stress pass.** Once per changed screen per platform: the
+  `compact` size with the largest system font size and the longest locale
+  the app ships (the `stress` entry in the config). This single pass
+  catches most clipping. Name files `<flow>--stress--<platform>.png`.
+- **What to look for on each capture,** and report as facts: text truncated
+  or clipped, elements overlapping, horizontal scrolling on a screen meant
+  to fit, a primary button below the fold with no scroll, content under the
+  notch, home indicator or keyboard, tap targets visibly smaller than about
+  44 pt / 48 dp, images stretched or cropped wrongly, landscape (if allowed)
+  leaving dead space or hiding controls.
+- **Report a matrix:** one row per changed screen, one column per
+  platform-size, each cell OK / FINDING n / NOT VERIFIED.
 
 Test data is SEED data only. Never sign the app into a production backend,
 never type a real person's details into a form, and never paste device logs

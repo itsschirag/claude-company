@@ -29,6 +29,10 @@ What --write does (additive only, never removes or overwrites an entry):
      profiles change only through a change request.
   3. company/no-slop.json: created when absent, excluding locale folders
      from the no-slop hook so translated copy may use its own punctuation.
+  4. company/devices.json: created when absent. The screen-size matrix the
+     qa-engineer drives: phone size classes (compact, standard, large, and
+     tablet when an app declares tablet support), a stress pass (smallest
+     size, largest font, longest locale) and web viewport widths.
 
 Emits a machine-readable line prefixed `MOBILE_JSON: `. Stdlib only, Python
 3.8. Exits 0 in the normal case, 2 on a bad flag.
@@ -57,6 +61,22 @@ DEFAULT_SLOP_EXCLUDES = [
     "**/i18n/**",
     "**/translations/**",
 ]
+
+# Size classes, not device models: QA boots the installed simulator nearest
+# to each size, so the matrix survives Xcode and Android SDK upgrades.
+# Widths and heights are approximate logical points (iOS) / dp (Android).
+SIZE_CLASSES = [
+    {"name": "compact", "width": 360, "height": 640,
+     "ios_hint": "iPhone SE", "android_hint": "Small Phone"},
+    {"name": "standard", "width": 393, "height": 852,
+     "ios_hint": "iPhone (base model)", "android_hint": "Pixel (base model)"},
+    {"name": "large", "width": 440, "height": 956,
+     "ios_hint": "iPhone Pro Max", "android_hint": "Pixel Pro XL"},
+]
+TABLET_CLASS = {"name": "tablet", "width": 820, "height": 1180,
+                "ios_hint": "iPad (base model)",
+                "android_hint": "Pixel Tablet"}
+WEB_VIEWPORTS = [360, 768, 1280, 1440]
 
 # Native config per app kind, relative to the app directory. Each becomes a
 # surfaces[] pattern: these files carry bundle ids, signing, permissions and
@@ -304,6 +324,47 @@ def ensure_slop_excludes(root):
     return True
 
 
+def supports_tablet(root, apps):
+    """True when an app.json sets ios.supportsTablet (Expo writes it there).
+    Best effort; False on any doubt - a project adds the tablet class to
+    company/devices.json by hand otherwise."""
+    for app in apps:
+        d = root if app["path"] == "." else os.path.join(root, app["path"])
+        cfg = read_json(os.path.join(d, "app.json"))
+        if isinstance(cfg, dict):
+            expo = cfg.get("expo") if isinstance(cfg.get("expo"), dict) \
+                else cfg
+            ios = expo.get("ios") if isinstance(expo, dict) else None
+            if isinstance(ios, dict) and ios.get("supportsTablet") is True:
+                return True
+    return False
+
+
+def ensure_devices_config(root, apps):
+    """Create company/devices.json when absent. True when written."""
+    path = os.path.join(root, "company", "devices.json")
+    if os.path.exists(path):
+        return False
+    mobile = [dict(x) for x in SIZE_CLASSES]
+    if supports_tablet(root, apps):
+        mobile.append(dict(TABLET_CLASS))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    c.write_json_atomic(path, {
+        "$comment": "Screen-size matrix for the qa-engineer. Size classes, "
+                    "not models: QA boots the installed simulator nearest "
+                    "to each width x height (logical pt / dp). Loaded and "
+                    "after-action run on every class; empty and error on "
+                    "full_states_on only. Edit freely.",
+        "mobile": mobile,
+        "full_states_on": "standard",
+        "stress": {"size": "compact", "font_scale": "largest",
+                   "locale": "longest"},
+        "orientation": ["portrait"],
+        "web": list(WEB_VIEWPORTS),
+    }, indent=2)
+    return True
+
+
 def print_report(apps, host):
     print("Mobile apps:")
     if apps:
@@ -351,6 +412,7 @@ def main(argv):
         "mcp_added": [],
         "surfaces_added": [],
         "slop_config_written": False,
+        "devices_config_written": False,
         "status": "reported",
     }
 
@@ -366,8 +428,10 @@ def main(argv):
                   "untouched.")
             surfaces_added = []
         slop = ensure_slop_excludes(root)
+        devices = ensure_devices_config(root, apps) if apps else False
         result.update({
-            "wrote": bool(mcp_added or surfaces_added or slop),
+            "wrote": bool(mcp_added or surfaces_added or slop or devices),
+            "devices_config_written": devices,
             "mcp_added": mcp_added,
             "surfaces_added": surfaces_added,
             "slop_config_written": slop,
@@ -379,6 +443,8 @@ def main(argv):
             print("froze surface:    " + pat)
         if slop:
             print("wrote company/no-slop.json (locale folders excluded)")
+        if devices:
+            print("wrote company/devices.json (screen-size matrix for QA)")
         if not result["wrote"]:
             print("nothing to change - already set up.")
         if not want_maestro:

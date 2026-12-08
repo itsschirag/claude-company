@@ -93,6 +93,16 @@ You are dispatched by the CEO or a tech lead. Hold to this:
   `app.config.*`, `eas.json`, `Info.plist`, `AndroidManifest.xml`) is
   usually a frozen surface - a new permission or plugin there is a CR, not
   a quiet edit.
+- Build mobile and web screens to fit every size in `company/devices.json`
+  (compact phones about 360 wide up to large phones and, if listed,
+  tablets): flex layouts and percentages instead of fixed widths or
+  heights, `useWindowDimensions` (not a one-time `Dimensions.get`) when
+  layout depends on size, safe-area insets on every screen, scroll views
+  wherever content can outgrow a small screen, `KeyboardAvoidingView` (or
+  equivalent) on forms, and text that wraps instead of overflowing. Respect
+  system font scaling; cap it with `maxFontSizeMultiplier` only on tight
+  labels, never app-wide. Size strings for the longest shipped language,
+  not English.
 
 **After writing code:**
 - Self-review against the invariants and the spec's FRs for your paths.

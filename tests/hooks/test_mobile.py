@@ -122,6 +122,40 @@ class TestMobileSetup(Base):
         self.assertEqual(self.read("company/no-slop.json"),
                          {"exclude": ["x/**"]})
 
+    def test_devices_config_written_with_size_classes(self):
+        self.expo_monorepo()
+        obj, _ = self.setup_json(["--write"])
+        self.assertTrue(obj["devices_config_written"])
+        cfg = self.read("company/devices.json")
+        names = [d["name"] for d in cfg["mobile"]]
+        self.assertEqual(names, ["compact", "standard", "large"])
+        widths = [d["width"] for d in cfg["mobile"]]
+        self.assertEqual(widths, sorted(widths))
+        self.assertEqual(cfg["stress"]["size"], "compact")
+        self.assertIn(cfg["full_states_on"], names)
+        self.assertIn(360, cfg["web"])
+
+    def test_tablet_class_added_when_app_supports_tablet(self):
+        self.expo_monorepo()
+        self.write("apps/mobile/app.json", json.dumps(
+            {"expo": {"ios": {"supportsTablet": True}}}))
+        self.setup_json(["--write"])
+        names = [d["name"] for d in self.read("company/devices.json")["mobile"]]
+        self.assertIn("tablet", names)
+
+    def test_devices_config_never_overwritten(self):
+        self.expo_monorepo()
+        self.write("company/devices.json", json.dumps({"mobile": []}))
+        obj, _ = self.setup_json(["--write"])
+        self.assertFalse(obj["devices_config_written"])
+        self.assertEqual(self.read("company/devices.json"), {"mobile": []})
+
+    def test_no_app_writes_no_devices_config(self):
+        obj, _ = self.setup_json(["--write"])
+        self.assertFalse(obj["devices_config_written"])
+        self.assertFalse(os.path.exists(
+            os.path.join(self.root, "company", "devices.json")))
+
     def test_invalid_mcp_json_left_untouched(self):
         self.write(".mcp.json", "{ not json")
         obj, _ = self.setup_json(["--write"])
