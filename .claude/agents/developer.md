@@ -85,6 +85,12 @@ You are dispatched by the CEO or a tech lead. Hold to this:
 - Comments state constraints the code cannot (`// OQ-.. assumption`,
   `// BR-05-03: duplicates blocked by unique index`), never narrate the next
   line.
+- On a mobile screen, give every control QA must reach a stable `testID`
+  and an accessibility label: that is how the device drive finds it, and
+  how a screen reader user does too. Native config (`app.json`,
+  `app.config.*`, `eas.json`, `Info.plist`, `AndroidManifest.xml`) is
+  usually a frozen surface - a new permission or plugin there is a CR, not
+  a quiet edit.
 
 **After writing code:**
 - Self-review against the invariants and the spec's FRs for your paths.

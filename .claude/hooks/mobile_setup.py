@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""mobile_setup.py - make a project ready for Android and iOS app work.
+
+CLI (not a hook): `python3 .claude/hooks/mobile_setup.py [--write] [--maestro]`.
+
+The standing qa-engineer drives web surfaces through the Playwright MCP. A
+native app needs a different pair of hands: a simulator or emulator, and a
+controller that can tap, type and screenshot on it. This CLI finds the mobile
+apps in the repo, reports which device paths this machine can actually run,
+and (with --write) wires the project for them.
+
+What it reports (always):
+  - mobile apps found: Expo, bare React Native, Flutter, native iOS/Android,
+    at the repo root and one level under apps/ and packages/ (monorepos)
+  - host tools: node/npx, adb + emulator (Android), xcrun (iOS, macOS only),
+    java + maestro, eas, agent-device
+  - which device paths are open here: android-local, ios-local, cloud (EAS
+    Simulators). iOS simulators need macOS with Xcode, so a Linux or cloud
+    session reports ios-local as closed and points at the cloud path.
+
+What --write does (additive only, never removes or overwrites an entry):
+  1. .mcp.json: adds an `agent-device` server (via npx, so no global install
+     is needed). Adds a `maestro` server only when the maestro CLI is on PATH
+     or --maestro is passed, because `maestro mcp` fails to launch without
+     the CLI and Java 17+.
+  2. company/frozen-surfaces.json: adds each detected app's native config
+     (app.json, app.config.*, eas.json, pubspec.yaml, Info.plist,
+     AndroidManifest.xml) to surfaces[], so bundle ids, permissions and build
+     profiles change only through a change request.
+  3. company/no-slop.json: created when absent, excluding locale folders
+     from the no-slop hook so translated copy may use its own punctuation.
+
+Emits a machine-readable line prefixed `MOBILE_JSON: `. Stdlib only, Python
+3.8. Exits 0 in the normal case, 2 on a bad flag.
+"""
+
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import _common as c  # noqa: E402
+
+AGENT_DEVICE_SERVER = {
+    "command": "npx",
+    "args": ["-y", "agent-device@latest", "mcp"],
+}
+MAESTRO_SERVER = {"command": "maestro", "args": ["mcp"]}
+
+DEFAULT_SLOP_EXCLUDES = [
+    "**/locales/**",
+    "**/locale/**",
+    "**/i18n/**",
+    "**/translations/**",
+]
+
+# Native config per app kind, relative to the app directory. Each becomes a
+# surfaces[] pattern: these files carry bundle ids, signing, permissions and
+# build profiles, which have exactly one legitimate writer (the owner).
+NATIVE_SURFACES = {
+    "expo": ["app.json", "app.config.*", "eas.json"],
+    "react-native": [
+        "app.json",
+        "ios/*/Info.plist",
+        "android/app/src/main/AndroidManifest.xml",
+    ],
+    "flutter": [
+        "pubspec.yaml",
+        "ios/Runner/Info.plist",
+        "android/app/src/main/AndroidManifest.xml",
+    ],
+    "native": [
+        "ios/*/Info.plist",
+        "android/app/src/main/AndroidManifest.xml",
+    ],
+}
+
+TOOLS = [
+    "node", "npx", "adb", "emulator", "xcrun", "java", "maestro", "eas",
+    "agent-device",
+]
+
+
+def project_dir():
+    return os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+
+
+def read_json(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def read_text(path):
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except Exception:
+        return ""
+
+
+def candidate_dirs(root):
+    """The root, plus one level under apps/ and packages/ (monorepos)."""
+    out = [""]
+    for parent in ("apps", "packages"):
+        base = os.path.join(root, parent)
+        if not os.path.isdir(base):
+            continue
+        try:
+            names = sorted(os.listdir(base))
+        except Exception:
+            continue
+        for name in names:
+            if name.startswith("."):
+                continue
+            if os.path.isdir(os.path.join(base, name)):
+                out.append(parent + "/" + name)
+    return out
+
+
+def classify(root, rel):
+    """App kind for one directory, or None."""
+    d = os.path.join(root, rel) if rel else root
+    pkg = read_json(os.path.join(d, "package.json"))
+    if isinstance(pkg, dict):
+        deps = {}
+        for key in ("dependencies", "devDependencies"):
+            v = pkg.get(key)
+            if isinstance(v, dict):
+                deps.update(v)
+        if "expo" in deps:
+            return "expo"
+        if "react-native" in deps:
+            return "react-native"
+    pubspec = os.path.join(d, "pubspec.yaml")
+    if os.path.isfile(pubspec) and re.search(
+        r"^\s*flutter\s*:", read_text(pubspec), re.MULTILINE
+    ):
+        return "flutter"
+    has_ios = False
+    ios = os.path.join(d, "ios")
+    if os.path.isdir(ios):
+        try:
+            has_ios = any(n.endswith(".xcodeproj") for n in os.listdir(ios))
+        except Exception:
+            has_ios = False
+    has_android = any(
+        os.path.isfile(os.path.join(d, "android", n))
+        for n in ("build.gradle", "build.gradle.kts", "settings.gradle",
+                  "settings.gradle.kts")
+    )
+    if has_ios or has_android:
+        return "native"
+    return None
+
+
+def detect_apps(root):
+    apps = []
+    for rel in candidate_dirs(root):
+        kind = classify(root, rel)
+        if kind:
+            apps.append({"path": rel or ".", "kind": kind})
+    return apps
+
+
+def java_major():
+    """Major version of the java on PATH, or None."""
+    if not shutil.which("java"):
+        return None
+    try:
+        r = subprocess.run(
+            ["java", "-version"], capture_output=True, text=True, timeout=10
+        )
+    except Exception:
+        return None
+    m = re.search(r'version "(\d+)(?:\.(\d+))?', r.stderr + r.stdout)
+    if not m:
+        return None
+    major = int(m.group(1))
+    if major == 1 and m.group(2):  # 1.8 style
+        major = int(m.group(2))
+    return major
+
+
+def host_report():
+    tools = {t: bool(shutil.which(t)) for t in TOOLS}
+    system = platform.system()
+    jm = java_major()
+    paths = {
+        "android-local": tools["adb"],
+        "ios-local": system == "Darwin" and tools["xcrun"],
+        "cloud": tools["npx"] or tools["eas"],
+    }
+    notes = []
+    if system != "Darwin":
+        notes.append(
+            "iOS simulators need macOS with Xcode: run iOS QA on a Mac or "
+            "through EAS cloud simulators (eas simulator:start)."
+        )
+    elif not tools["xcrun"]:
+        notes.append("macOS without Xcode command line tools: install Xcode "
+                     "to open the ios-local path.")
+    if not tools["adb"]:
+        notes.append("No adb on PATH: install the Android SDK platform-tools "
+                     "and an emulator image to open the android-local path.")
+    if tools["maestro"] and (jm is None or jm < 17):
+        notes.append("maestro is installed but needs Java 17+ (found: {})."
+                     .format(jm if jm is not None else "none"))
+    return {
+        "os": system,
+        "tools": tools,
+        "java_major": jm,
+        "device_paths": paths,
+        "notes": notes,
+    }
+
+
+def merge_mcp(root, want_maestro):
+    """Add mobile servers to .mcp.json. Returns the list of names added."""
+    path = os.path.join(root, ".mcp.json")
+    data = read_json(path) if os.path.exists(path) else {}
+    if not isinstance(data, dict):
+        # An unreadable .mcp.json is the owner's to fix; never clobber it.
+        return None
+    servers = data.get("mcpServers")
+    if not isinstance(servers, dict):
+        servers = {}
+        data["mcpServers"] = servers
+    added = []
+    if "agent-device" not in servers:
+        servers["agent-device"] = dict(AGENT_DEVICE_SERVER)
+        added.append("agent-device")
+    if want_maestro and "maestro" not in servers:
+        servers["maestro"] = dict(MAESTRO_SERVER)
+        added.append("maestro")
+    if added:
+        c.write_json_atomic(path, data, indent=2)
+    return added
+
+
+def surface_patterns(apps):
+    out = []
+    for app in apps:
+        prefix = "" if app["path"] == "." else app["path"] + "/"
+        for rel in NATIVE_SURFACES.get(app["kind"], []):
+            out.append(prefix + rel)
+    return out
+
+
+def merge_surfaces(root, apps):
+    """Add native config patterns to surfaces[]. Returns patterns added."""
+    path = os.path.join(root, "company", "frozen-surfaces.json")
+    data = read_json(path) if os.path.exists(path) else None
+    if data is None and os.path.exists(path):
+        return None  # unreadable: leave it alone
+    if not isinstance(data, dict):
+        data = {"version": 1, "surfaces": [], "always": []}
+    surfaces = data.get("surfaces")
+    if not isinstance(surfaces, list):
+        surfaces = []
+        data["surfaces"] = surfaces
+    have = set()
+    for s in surfaces:
+        if isinstance(s, dict) and s.get("pattern"):
+            have.add(s["pattern"])
+        elif isinstance(s, str):
+            have.add(s)
+    added = []
+    for pat in surface_patterns(apps):
+        if pat in have:
+            continue
+        surfaces.append({
+            "pattern": pat,
+            "why": "native app config: bundle id, permissions, build "
+                   "profiles (added by mobile_setup.py)",
+            "change_via": "CR",
+        })
+        have.add(pat)
+        added.append(pat)
+    if added:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        c.write_json_atomic(path, data, indent=2)
+    return added
+
+
+def ensure_slop_excludes(root):
+    """Create company/no-slop.json when absent. True when written."""
+    path = os.path.join(root, "company", "no-slop.json")
+    if os.path.exists(path):
+        return False
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    c.write_json_atomic(path, {
+        "$comment": "Paths the no_slop hook skips (fnmatch globs against "
+                    "the repo-relative path). For translated product copy, "
+                    "which may use its own quotes and dashes.",
+        "exclude": list(DEFAULT_SLOP_EXCLUDES),
+    }, indent=2)
+    return True
+
+
+def print_report(apps, host):
+    print("Mobile apps:")
+    if apps:
+        for a in apps:
+            print("  {:<28} {}".format(a["path"], a["kind"]))
+    else:
+        print("  (none found at the root, apps/* or packages/*)")
+    print("")
+    print("Host: {}{}".format(
+        host["os"],
+        "" if host["java_major"] is None
+        else ", java {}".format(host["java_major"])))
+    for t in TOOLS:
+        print("  {:<14} {}".format(t, "yes" if host["tools"][t] else "-"))
+    print("")
+    print("Device paths open on this machine:")
+    for name, ok in host["device_paths"].items():
+        print("  {:<14} {}".format(name, "open" if ok else "closed"))
+    for n in host["notes"]:
+        print("  note: " + n)
+    print("")
+
+
+def main(argv):
+    args = argv[1:]
+    known = {"--write", "--maestro", "--help", "-h"}
+    bad = [a for a in args if a not in known]
+    if bad:
+        print("unknown flag(s): " + " ".join(bad), file=sys.stderr)
+        return 2
+    if "--help" in args or "-h" in args:
+        print(__doc__)
+        return 0
+    write = "--write" in args
+    root = project_dir()
+
+    apps = detect_apps(root)
+    host = host_report()
+    print_report(apps, host)
+
+    result = {
+        "apps": apps,
+        "host": host,
+        "wrote": False,
+        "mcp_added": [],
+        "surfaces_added": [],
+        "slop_config_written": False,
+        "status": "reported",
+    }
+
+    if write:
+        want_maestro = "--maestro" in args or host["tools"]["maestro"]
+        mcp_added = merge_mcp(root, want_maestro)
+        if mcp_added is None:
+            print(".mcp.json is not valid JSON - left untouched.")
+            mcp_added = []
+        surfaces_added = merge_surfaces(root, apps) if apps else []
+        if surfaces_added is None:
+            print("company/frozen-surfaces.json is not valid JSON - left "
+                  "untouched.")
+            surfaces_added = []
+        slop = ensure_slop_excludes(root)
+        result.update({
+            "wrote": bool(mcp_added or surfaces_added or slop),
+            "mcp_added": mcp_added,
+            "surfaces_added": surfaces_added,
+            "slop_config_written": slop,
+            "status": "written",
+        })
+        for name in mcp_added:
+            print("added MCP server: " + name)
+        for pat in surfaces_added:
+            print("froze surface:    " + pat)
+        if slop:
+            print("wrote company/no-slop.json (locale folders excluded)")
+        if not result["wrote"]:
+            print("nothing to change - already set up.")
+        if not want_maestro:
+            print("maestro not on PATH: skipped its MCP server (pass "
+                  "--maestro to add it anyway).")
+        print("Restart the Claude Code session so new MCP servers load.")
+
+    print("MOBILE_JSON: " + json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

@@ -5,7 +5,15 @@ Scans only the text being written (never the old text). Punctuation tells are ne
 tells are deliberately multi-word so they will not trip on identifiers. Files
 under company/state/ (logs) and binary-ish extensions are skipped. Exit 2 on a
 hit, exit 0 otherwise; fails open on malformed input.
+
+Translation catalogs are skipped too: typographic quotes and dashes are
+correct punctuation in many languages, and user-facing copy in an app's
+locale files is product content, not agent prose. Standard catalog formats
+(.po, .xliff, .arb, .strings ...) are skipped by extension; a project adds
+its own paths (JSON/TS locale folders, say) as fnmatch globs in the optional
+company/no-slop.json: {"exclude": ["**/locales/**", "**/i18n/**"]}.
 """
+import fnmatch
 import json
 import os
 import re
@@ -86,12 +94,46 @@ def scan(text):
     return hits
 
 
+# Translation catalog formats: skipped by extension, no config needed.
+CATALOG_EXT = {
+    ".po", ".pot", ".xliff", ".xlf", ".arb", ".strings", ".stringsdict",
+}
+
+EXCLUDE_CONFIG = os.path.join("company", "no-slop.json")
+
+
+def load_excludes(root):
+    """exclude[] globs from company/no-slop.json. [] if missing or bad."""
+    try:
+        cfg = c.read_json_file(os.path.join(root, EXCLUDE_CONFIG))
+    except Exception:
+        return []
+    if not isinstance(cfg, dict):
+        return []
+    out = []
+    for pat in cfg.get("exclude") or []:
+        if isinstance(pat, str) and pat.strip():
+            out.append(pat.strip().replace("\\", "/"))
+    return out
+
+
+def excluded(rel, patterns):
+    """fnmatch rel (and '/'+rel, so '**/x/**' also hits a top-level x/)."""
+    rel = (rel or "").replace("\\", "/").lstrip("/")
+    if not rel:
+        return False
+    for pat in patterns:
+        if fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch("/" + rel, pat):
+            return True
+    return False
+
+
 def skip_path(file_path):
     norm = (file_path or "").replace("\\", "/")
     if "company/state/" in norm:
         return True
     ext = os.path.splitext(norm)[1].lower()
-    return ext in BINARY_EXT
+    return ext in BINARY_EXT or ext in CATALOG_EXT
 
 
 def main():
@@ -106,6 +148,12 @@ def main():
     file_path = tool_input.get("file_path", "") or ""
     if skip_path(file_path):
         return 0
+    try:
+        root = c.project_root(data)
+        if excluded(c.rel_path(root, file_path), load_excludes(root)):
+            return 0
+    except Exception:
+        pass
     text = text_under_edit(tool_name, tool_input)
     if not text:
         return 0

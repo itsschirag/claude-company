@@ -29,7 +29,8 @@ Then, in order:
    (`python3 .claude/hooks/gates_detect.py --write` once code exists; until
    then wire `python3 .claude/hooks/guard_models.py --check` so founding
    commits are honest), spawn facts in RESUME, conventions in `CLAUDE.md`,
-   `git init` if needed.
+   `git init` if needed. A mobile app in the spec: also
+   `python3 .claude/hooks/mobile_setup.py --write` once it is scaffolded.
 
 Report one screen: what you decided, what they can veto. Then roll into
 `/company` if they already asked to build.
@@ -41,6 +42,9 @@ test/lint/build commands, load-bearing surfaces). Then:
 
 - `python3 .claude/hooks/gates_detect.py --write`, reconcile with CI, run
   `bash company/run-gates.sh`. Red-today is debt in RESUME, not a silent pass.
+- Mobile app in the repo (Expo, React Native, Flutter, native)? Run
+  `python3 .claude/hooks/mobile_setup.py --write`: device QA servers, native
+  config frozen, platforms this machine cannot drive recorded in WORRIES.
 - Freeze shipped migrations, schema, single-writer files. Owner can veto.
 - Extend `CLAUDE.md` (never clobber) from evidence.
 - Seed RESUME and WORRIES.

@@ -92,12 +92,17 @@ commit, not mid-flight.
   (hooks, CLI internals, library code, build tooling) has no surface, so it
   gets no qa-engineer: its evidence is the gate ladder and your own
   hand-exercised unhappy path. Spawning QA with nothing to drive produces a
-  report that says so, at the price of a full agent. It drives live via Playwright and captures loaded /
+  report that says so, at the price of a full agent. It drives live via Playwright (web) or a
+  simulator / emulator (mobile) and captures loaded /
   empty / error / after-action screenshots while the rest of the crew is
   still building, which is also when a finding is still cheap to fix. QA
   captures, it does not judge - YOU judge the captures against the SPEC's
   acceptance criteria and the project's design language, and send back what
   does not hold up.
+- **Name the platforms in a mobile QA task order.** For a mobile surface,
+  say which of iOS and Android QA must drive and which build to install. A
+  platform the report marks NOT VERIFIED is open work, not a pass: say so in
+  your report so the CEO can schedule it on a machine that can run it.
 
 ## Git discipline (`company/GIT.md` is canon - read it)
 

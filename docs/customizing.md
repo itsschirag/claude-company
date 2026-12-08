@@ -14,6 +14,8 @@ Everything the company runs on is a plain file in your repo. This guide covers t
 | See or manage pinned witnesses | `python3 .claude/hooks/witness_check.py` | [The record](#work-with-the-record-witnesses-decisions-releases) |
 | Record or supersede a decision | `company/adr/` | [The record](#work-with-the-record-witnesses-decisions-releases) |
 | Change the release readiness bar | `company/RELEASE.md` | [The record](#work-with-the-record-witnesses-decisions-releases) |
+| Set up iOS and Android device QA | `python3 .claude/hooks/mobile_setup.py --write` | [Building mobile apps](mobile.md) |
+| Let translated copy use its own punctuation | `company/no-slop.json` | [Enforcement](#change-the-enforcement-itself) |
 | Change the enforcement itself | `.claude/hooks/` | [Enforcement](#change-the-enforcement-itself) |
 
 ## Add or change gates
@@ -41,7 +43,7 @@ To rebuild the config from your project automatically, run:
 python3 .claude/hooks/gates_detect.py --write
 ```
 
-It detects package scripts, pytest, Go, Cargo, and Makefiles, and only replaces placeholder entries; gates you wrote by hand are kept.
+It detects package scripts, pytest, Go, Cargo, Supabase pgTAP tests (`supabase/tests/`), and Makefiles, and only replaces placeholder entries; gates you wrote by hand are kept.
 
 ## Protect (freeze) a file
 
@@ -140,6 +142,12 @@ The hooks are readable Python in `.claude/hooks/`, wired in `.claude/settings.js
 
 ```bash
 bash tests/hooks/run_tests.sh
+```
+
+The `no_slop` hook skips translation catalogs (`.po`, `.xliff`, `.arb`, `.strings`) on its own. For locale files in other formats, list their paths as globs in `company/no-slop.json`:
+
+```json
+{ "exclude": ["**/locales/**", "apps/mobile/i18n/**"] }
 ```
 
 One caution: the hooks are the part of the system that keeps the rest honest. Weakening them quietly turns every other promise in this repo back into hope.

@@ -19,8 +19,10 @@ Client request: $ARGUMENTS
 3. **Not initialized?** Self-onboard inline. Do not send the user to another
    command. Existing code: audit architecture, conventions, machinery.
    Empty repo: the ask below is the product brief. Wire gates with
-   `python3 .claude/hooks/gates_detect.py --write`. Apply frozen defaults
-   (migrations, schema, env) and note them in RESUME.
+   `python3 .claude/hooks/gates_detect.py --write` (and
+   `python3 .claude/hooks/mobile_setup.py --write` when there is a mobile
+   app). Apply frozen defaults (migrations, schema, env) and note them in
+   RESUME.
 
 ## The engagement
 
