@@ -85,6 +85,22 @@ You are dispatched by the CEO or a tech lead. Hold to this:
 - Comments state constraints the code cannot (`// OQ-.. assumption`,
   `// BR-05-03: duplicates blocked by unique index`), never narrate the next
   line.
+- On a mobile screen, give every control QA must reach a stable `testID`
+  and an accessibility label: that is how the device drive finds it, and
+  how a screen reader user does too. Native config (`app.json`,
+  `app.config.*`, `eas.json`, `Info.plist`, `AndroidManifest.xml`) is
+  usually a frozen surface - a new permission or plugin there is a CR, not
+  a quiet edit.
+- Build mobile and web screens to fit every size in `company/devices.json`
+  (compact phones about 360 wide up to large phones and, if listed,
+  tablets): flex layouts and percentages instead of fixed widths or
+  heights, `useWindowDimensions` (not a one-time `Dimensions.get`) when
+  layout depends on size, safe-area insets on every screen, scroll views
+  wherever content can outgrow a small screen, `KeyboardAvoidingView` (or
+  equivalent) on forms, and text that wraps instead of overflowing. Respect
+  system font scaling; cap it with `maxFontSizeMultiplier` only on tight
+  labels, never app-wide. Size strings for the longest shipped language,
+  not English.
 
 **After writing code:**
 - Self-review against the invariants and the spec's FRs for your paths.

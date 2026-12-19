@@ -24,13 +24,17 @@ without a Mac.
   `detected_but_missing_tool`, the existing split_invocable rule.
 - FR-IOS-05: The qa-engineer has an iOS evidence path: the unsigned build, and
   device screenshots (`xtool dev run` + `idevicescreenshot`) ONLY when a device
-  is attached on the owner's machine. Absent a device it reports device
-  evidence as not captured - never a substitute claim.
+  is attached on the owner's machine. Absent a device it marks iOS NOT
+  VERIFIED - never a substitute claim.
 - FR-IOS-06: `/company-init` checks the xtool toolchain on adoption of an iOS
   repo and records anything missing as a worry, not a silent pass.
 - FR-IOS-07: `docs/ios-xtool.md` covers install, project layout (logic in a
   platform-neutral target so `swift test` runs on the host), the gates, and
   what the company can and cannot verify.
+- FR-IOS-08: `mobile_setup.py` classifies an xtool app as kind `xtool`,
+  freezes its `xtool.yml`, and reports an `ios-device` path open when `xtool`
+  is on PATH, on any OS. The device QA doctrine (feat/mobile-ios-android)
+  routes xtool apps to that path instead of a simulator.
 
 ## Business rules
 

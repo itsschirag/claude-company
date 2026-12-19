@@ -46,6 +46,11 @@ checks the three tools above, and wires the gates below into
 `company/state/WORRIES.md` naming the step above, rather than a gate that
 silently passes.
 
+Then run `python3 .claude/hooks/mobile_setup.py --write` once, as the
+[mobile guide](mobile.md) describes. For an xtool app it freezes `xtool.yml`
+(it holds the bundle id, so it changes only through a change request) and
+writes the screen-size matrix QA reports against.
+
 ## Lay it out so the company can test it
 
 The app target imports SwiftUI or UIKit, which only build for iOS. Tests run on

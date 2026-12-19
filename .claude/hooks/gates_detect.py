@@ -4,7 +4,7 @@
 CLI (not a hook): `python3 .claude/hooks/gates_detect.py [--write]`.
 
 Detects the project stack (JS/TS, Python, Go, Rust, Swift incl. xtool iOS
-apps, Makefile) and proposes
+apps, Makefile, Supabase database tests) and proposes
 concrete gate commands ordered cheap-to-expensive (lint, typecheck, tests,
 build). Only commands whose tool is actually invocable (shutil.which on the
 binary) are proposed; the rest are reported as "detected_but_missing_tool" and
@@ -262,6 +262,19 @@ def detect_swift(root, gates, stacks):
         gates.append(gate("build", "swift build", "swift", "build"))
 
 
+def detect_supabase(root, gates, stacks):
+    """pgTAP database tests (RLS policies, functions) under supabase/tests/.
+
+    `supabase test db` runs them against the local stack, so the gate needs
+    the Supabase CLI and a running `supabase start` (Docker). Proposed only
+    when the tests folder exists; skipped as missing-tool without the CLI.
+    """
+    if not os.path.isdir(os.path.join(root, "supabase", "tests")):
+        return
+    stacks.append("supabase")
+    gates.append(gate("db-tests", "supabase test db", "supabase", "tests"))
+
+
 def detect_make(root, gates, stacks):
     if not exists(root, "Makefile"):
         return
@@ -451,6 +464,7 @@ def main(argv):
     detect_go(root, gates, stacks)
     detect_rust(root, gates, stacks)
     detect_swift(root, gates, stacks)
+    detect_supabase(root, gates, stacks)
     detect_make(root, gates, stacks)
 
     gates = dedupe_and_order(gates)
