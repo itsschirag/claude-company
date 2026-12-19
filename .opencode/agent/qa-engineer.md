@@ -51,6 +51,28 @@ For every flow your task order names:
 4. **Watch the seams:** console errors, failed network requests, layout
    overflow at narrow widths. Capture, note, move on.
 
+## iOS apps (xtool)
+
+When the project is an xtool iOS app (`xtool.yml` beside `Package.swift`)
+there is no browser and, on Linux, no simulator. The drive becomes:
+
+1. **Build.** Run `xtool dev build` and record the exit code and the path of
+   the built `.app`. An unsigned build is the floor of the evidence, not the
+   whole of it.
+2. **Device, only if one is attached.** Check `xtool devices`. With a device
+   listed (always the owner's machine, over USB - never a cloud container),
+   run `xtool dev run` to sign, install and launch, then drive the changed
+   screens on the device and capture each state with
+   `idevicescreenshot <flow>--<state>.png` (libimobiledevice) into the same
+   evidence folder. Signing needs the owner's `xtool auth` login: if it is
+   missing, report it as a blocker, never log in yourself.
+3. **No device.** Report "device evidence: not captured (no device
+   attached)" as a finding. Never substitute a screenshot of something else,
+   a SwiftUI preview, or a description for a capture you did not make.
+
+Seams to watch on iOS: the launch crash (app opens and closes), the console
+output `xtool dev run` streams, and layout at the smallest device you have.
+
 ## Boundaries
 
 - Read-only on the codebase. You never edit source, never edit tests, never

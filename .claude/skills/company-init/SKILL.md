@@ -41,6 +41,11 @@ test/lint/build commands, load-bearing surfaces). Then:
 
 - `python3 .claude/hooks/gates_detect.py --write`, reconcile with CI, run
   `bash company/run-gates.sh`. Red-today is debt in RESUME, not a silent pass.
+- iOS app via xtool (`xtool.yml` beside `Package.swift`): check `swift
+  --version`, `xtool --help` and `swift sdk list` (must list `darwin`). Each
+  one missing is a WORRIES line naming the install step in
+  `docs/ios-xtool.md`, not a silent pass. Never run `xtool setup` or
+  `xtool auth` - they need the owner's Apple ID and Xcode.xip.
 - Freeze shipped migrations, schema, single-writer files. Owner can veto.
 - Extend `CLAUDE.md` (never clobber) from evidence.
 - Seed RESUME and WORRIES.
