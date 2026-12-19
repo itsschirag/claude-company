@@ -1118,6 +1118,70 @@ class TestGatesDetect(Base):
         # python3 is invocable, so the pytest gate is always proposed.
         self.assertIn("python3 -m pytest", cmds)
 
+    def all_gates(self, obj):
+        return obj["proposed"] + obj["skipped"]
+
+    def test_swift_package_detected(self):
+        # FR-IOS-01
+        self.write("Package.swift", "// swift-tools-version: 6.0\n")
+        self.write("Tests/CoreTests/CoreTests.swift", "")
+        obj, _ = self.detect_json([])
+        self.assertIn("Package.swift", obj["stacks"])
+        self.assertNotIn("xtool", obj["stacks"])
+        cmds = {g["command"] for g in self.all_gates(obj)}
+        self.assertIn("swift test", cmds)
+        self.assertIn("swift build", cmds)
+        self.assertNotIn("xtool dev build", cmds)
+
+    def test_xtool_project_builds_with_xtool_not_host_swift(self):
+        # FR-IOS-02 / FR-IOS-03: an xtool app imports UIKit/SwiftUI, so a host
+        # `swift build` cannot build it; the build gate is the unsigned
+        # `xtool dev build`.
+        self.write("Package.swift", "// swift-tools-version: 6.0\n")
+        self.write("xtool.yml", "version: 1\nbundleID: com.example.App\n")
+        self.write("Tests/CoreTests/CoreTests.swift", "")
+        obj, _ = self.detect_json([])
+        self.assertIn("xtool", obj["stacks"])
+        gates = self.all_gates(obj)
+        cmds = {g["command"] for g in gates}
+        self.assertIn("xtool dev build", cmds)
+        self.assertIn("swift test", cmds)
+        self.assertNotIn("swift build", cmds)
+        for g in gates:
+            self.assertNotIn("--sign", g["command"])
+            self.assertNotIn("xtool install", g["command"])
+            self.assertNotIn("xtool dev run", g["command"])
+
+    def test_xtool_gate_skipped_without_binary(self):
+        # FR-IOS-04: no xtool on PATH reports missing-tool, never proposes.
+        self.write("Package.swift", "// swift-tools-version: 6.0\n")
+        self.write("xtool.yml", "version: 1\n")
+        env = os.environ.copy()
+        env["CLAUDE_PROJECT_DIR"] = self.root
+        env["PATH"] = os.path.dirname(sys.executable)
+        r = subprocess.run(
+            [sys.executable, hook_path("gates_detect.py")],
+            capture_output=True, text=True, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        line = [ln for ln in r.stdout.splitlines()
+                if ln.startswith("GATES_JSON: ")][-1]
+        obj = json.loads(line[len("GATES_JSON: "):])
+        proposed = {g["command"] for g in obj["proposed"]}
+        skipped = {g["command"]: g for g in obj["skipped"]}
+        self.assertNotIn("xtool dev build", proposed)
+        self.assertIn("xtool dev build", skipped)
+        self.assertEqual(skipped["xtool dev build"]["binary"], "xtool")
+        self.assertEqual(skipped["xtool dev build"]["reason"],
+                         "detected_but_missing_tool")
+
+    def test_swift_tests_gate_absent_without_tests_dir(self):
+        self.write("Package.swift", "// swift-tools-version: 6.0\n")
+        self.write("xtool.yml", "version: 1\n")
+        obj, _ = self.detect_json([])
+        cmds = {g["command"] for g in self.all_gates(obj)}
+        self.assertNotIn("swift test", cmds)
+        self.assertIn("xtool dev build", cmds)
+
     def test_write_replaces_placeholder_config(self):
         self.write("pyproject.toml", "[project]\nname = 'x'\n")
         self.write("company/gates.config", json.dumps({"gates": [

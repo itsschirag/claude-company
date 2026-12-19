@@ -236,6 +236,7 @@ Everything lives in plain files: delete `company/`, `COMPANY.md`, the claude-com
 | [Getting started](docs/getting-started.md) | Install to first delivery, step by step                    |
 | [How it works](docs/how-it-works.md)       | The method: pipeline, gates, protected files, verification |
 | [Customizing](docs/customizing.md)         | Gates, frozen files, roles, and process depth              |
+| [Mobile apps](docs/mobile.md)              | iOS and Android device QA, mobile gates, personal data     |
 | [Glossary](docs/glossary.md)               | Every term the company uses, defined in one place          |
 | `company/METHOD.md`                        | The canon the agents themselves follow                     |
 | `company/GIT.md`                           | Worktrees, branches, commit rules, merge and cleanup       |

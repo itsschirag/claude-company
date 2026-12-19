@@ -3,7 +3,8 @@
 
 CLI (not a hook): `python3 .claude/hooks/gates_detect.py [--write]`.
 
-Detects the project stack (JS/TS, Python, Go, Rust, Makefile) and proposes
+Detects the project stack (JS/TS, Python, Go, Rust, Swift incl. xtool iOS
+apps, Makefile, Supabase database tests) and proposes
 concrete gate commands ordered cheap-to-expensive (lint, typecheck, tests,
 build). Only commands whose tool is actually invocable (shutil.which on the
 binary) are proposed; the rest are reported as "detected_but_missing_tool" and
@@ -229,6 +230,51 @@ def detect_rust(root, gates, stacks):
     gates.append(gate("tests", "cargo test", "cargo", "tests"))
 
 
+def has_swift_tests(root):
+    """True when the package carries a SwiftPM test directory."""
+    return os.path.isdir(os.path.join(root, "Tests"))
+
+
+def detect_swift(root, gates, stacks):
+    """SwiftPM packages, and iOS apps built with xtool (xtool.sh).
+
+    An xtool project is a SwiftPM package with an `xtool.yml` beside
+    `Package.swift`. Its app target imports UIKit/SwiftUI, so a host
+    `swift build` fails on Linux (and on macOS); the build gate is
+    `xtool dev build`, which cross-compiles with the Darwin SDK and needs no
+    Apple login without `--sign`. `swift test` stays a gate when a Tests/
+    directory exists: the iOS guide (docs/ios-xtool.md) keeps logic in a
+    platform-neutral target so those tests run on the host.
+    """
+    if not exists(root, "Package.swift"):
+        return
+    stacks.append("Package.swift")
+    is_xtool = exists(root, "xtool.yml")
+    if is_xtool:
+        stacks.append("xtool")
+    if has_swift_tests(root):
+        gates.append(gate("tests", "swift test", "swift", "tests"))
+    if is_xtool:
+        gates.append(
+            gate("ios-build", "xtool dev build", "xtool", "build")
+        )
+    else:
+        gates.append(gate("build", "swift build", "swift", "build"))
+
+
+def detect_supabase(root, gates, stacks):
+    """pgTAP database tests (RLS policies, functions) under supabase/tests/.
+
+    `supabase test db` runs them against the local stack, so the gate needs
+    the Supabase CLI and a running `supabase start` (Docker). Proposed only
+    when the tests folder exists; skipped as missing-tool without the CLI.
+    """
+    if not os.path.isdir(os.path.join(root, "supabase", "tests")):
+        return
+    stacks.append("supabase")
+    gates.append(gate("db-tests", "supabase test db", "supabase", "tests"))
+
+
 def detect_make(root, gates, stacks):
     if not exists(root, "Makefile"):
         return
@@ -417,6 +463,8 @@ def main(argv):
     detect_python(root, gates, stacks)
     detect_go(root, gates, stacks)
     detect_rust(root, gates, stacks)
+    detect_swift(root, gates, stacks)
+    detect_supabase(root, gates, stacks)
     detect_make(root, gates, stacks)
 
     gates = dedupe_and_order(gates)

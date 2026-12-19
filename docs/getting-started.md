@@ -123,3 +123,4 @@ Update needs the same POSIX tools as install: python3, git, and bash.
 
 - [How it works](how-it-works.md) explains the method: why briefs are sealed, why producers never grade their own work, and what the gates actually check
 - [Customizing](customizing.md) covers adding gates, protecting files, and tuning process depth
+- [iOS apps with xtool](ios-xtool.md) covers building iPhone apps on Linux, Windows (WSL) or macOS without Xcode
